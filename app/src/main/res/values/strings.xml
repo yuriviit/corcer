@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Corcer</string>
+    <string name="ocr_notification_title">Corcer OCR ativo</string>
+    <string name="ocr_notification_text">Analisando ofertas de corrida localmente na tela.</string>
+</resources>

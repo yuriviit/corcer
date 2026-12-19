@@ -1,0 +1,15 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+debug.txt
+app/src/androidTest/assets/*.png
+.DS_Store
+Thumbs.db
