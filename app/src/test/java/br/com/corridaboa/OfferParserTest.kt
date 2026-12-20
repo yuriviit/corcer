@@ -360,4 +360,33 @@ class OfferParserTest {
         val addressWithRsNoPrice = "Envios Moto | Cidade Exemplo - RS | 12,00 | Aceitar"
         assertNull(OfferParser.parse(addressWithRsNoPrice))
     }
+
+    @Test
+    fun parses99CardWithLongRideBonusIncludedAndTripsRating() {
+        val card99 = "Dinheiro | R$27,90 | 1,5x | R$1,91/km | R$1,33 por corrida longa incl. | " +
+            "5,00 · 37 corridas | Perfil Essencial | 7 min (2,3 km) | Rua Modelo A, 113, Bairro A | " +
+            "18 min (12,3 km) | Avenida Modelo B, 457, Cidade Exemplo"
+        val o = OfferParser.parse(card99)
+        assertNotNull(o)
+        assertEquals(27.90, o!!.price, 0.001)
+        assertEquals(14.6, o.totalKm, 0.001)
+        assertEquals(25, o.totalMin)
+        assertEquals(5.0, o.rating!!, 0.001)
+        val ev = RideEvaluator.evaluate(o, t)!!
+        assertEquals(1.91, ev.perKm, 0.001)
+        assertEquals(Verdict.GOOD, ev.verdict)
+    }
+
+    @Test
+    fun parses99CardWhenLongRideBonusIsSplitByPipe() {
+        val card99Split = "Dinheiro | R$27,90 | 1,5x | R$1,91/km | R$1,33 | por corrida longa incl. | " +
+            "5,00 | 37 corridas | Perfil Essencial | 7 min (2,3 km) | Rua Modelo A, 113, Bairro A | " +
+            "18 min (12,3 km) | Avenida Modelo B, 457, Cidade Exemplo"
+        val o = OfferParser.parse(card99Split)
+        assertNotNull(o)
+        assertEquals(27.90, o!!.price, 0.001)
+        assertEquals(14.6, o.totalKm, 0.001)
+        assertEquals(25, o.totalMin)
+        assertEquals(5.0, o.rating!!, 0.001)
+    }
 }

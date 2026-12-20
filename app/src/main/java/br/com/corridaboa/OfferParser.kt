@@ -29,6 +29,11 @@ object OfferParser {
     private val PRICE = Regex("""(?:R[$]|RS|BRL)[\s\u00A0\u200B|]*((?:\d{1,3}(?:\.\d{3})+|\d+)[.,]\d{2})(?!\s*/\s*km)""")
     private val STANDALONE_PRICE = Regex("""(?:^|\|\s*)((?:\d{1,3}(?:\.\d{3})+|\d+)[.,]\d{2})(?!\s*(?:(?:km|m|h|min)\b|[★()%/]))""")
     private val RATING_SUFFIX = Regex("""(?<![\d,.])([0-5][.,]\d{1,2})\s*\(\d+\)""")
+    // Nota seguida de contagem de corridas/viagens na 99, ex.: "5,00 · 37 corridas" ou "5,00 | 37 corridas"
+    private val RATING_TRIPS = Regex(
+        """(?<![\d,.])([0-5][.,]\d{1,2})\s*(?:[·•\-–,|]+\s*)?\d+\s*(?:corridas?|viagens?|entregas?|avalia[çc][õo]es?)\b""",
+        RegexOption.IGNORE_CASE
+    )
     private val RATING_PREFIX = Regex("""★\s*([0-5][.,]\d{1,2})""")
     // Nota isolada em um nó (ex.: "4,84"), aplicada somente após remover valores monetários com R$
     private val RATING_ALONE = Regex("""(?:^|\|\s)([0-5][.,]\d{2})(?=\s\||$)""")
@@ -41,8 +46,50 @@ object OfferParser {
         "resgate",
         "transferência",
         "bônus",
-        "ganhe até"
+        "ganhe até",
+        "est. de",
+        "estimativa",
+        "inclui",
+        "incluindo",
+        "adicional",
+        "pedágio",
+        "pedagio",
+        "gorjeta"
     )
+
+    // Rótulos no mesmo segmento logo após um valor que indicam adicional/detalhamento e não o preço total da corrida
+    private val PRICE_IGNORE_AFTER = listOf(
+        "hoje",
+        "/pedido",
+        "por pedido",
+        "por corrida",
+        "corrida longa",
+        "incl.",
+        "incluíd",
+        "incluid",
+        "incluso",
+        "inclusa",
+        "adicional",
+        "bônus",
+        "bonus",
+        "gorjeta",
+        "pedágio",
+        "pedagio",
+        "deslocamento",
+        "por parada",
+        "dinâmic",
+        "dinamic",
+        "taxa",
+        "/km",
+        "por km",
+        "/min",
+        "por min",
+        "desconto",
+        "extra"
+    )
+
+    // Prefixos verificados apenas no segmento imediatamente seguinte após " | " (quando o OCR quebra a linha do adicional)
+    private val PRICE_IGNORE_NEXT_SEGMENT_PREFIXES = PRICE_IGNORE_AFTER
 
     // Telas de viagem em andamento (NÃO são ofertas novas)
     private val ACTIVE_TRIP_MARKERS = listOf(
@@ -339,7 +386,8 @@ object OfferParser {
     }
 
     /**
-     * Valida se uma ocorrência monetária não pertence a bônus (`+R$`), saldo acumulado, assinatura estadual (`- RS`) ou ganhos/pedido.
+     * Valida se uma ocorrência monetária não pertence a bônus (`+R$`), saldo acumulado, assinatura estadual (`- RS`),
+     * ganhos por pedido ou detalhamento/adicional (ex.: `"R$1,33 por corrida longa incl."`).
      */
     private fun isValidPriceMatch(text: String, m: MatchResult): Boolean {
         val prev = if (m.range.first > 0) text[m.range.first - 1] else ' '
@@ -349,18 +397,32 @@ object OfferParser {
         if (m.value.startsWith("RS") && (before.endsWith("- ") || before.endsWith(", ") || before.endsWith(" -") || before.endsWith(","))) {
             return false
         }
-        val after = text.substring(m.range.last + 1, minOf(text.length, m.range.last + 24)).lowercase(Locale.ROOT)
-        if (after.contains("hoje") || after.contains("/pedido") || after.contains("por pedido")) return false
         if (PRICE_IGNORE_BEFORE.any { before.contains(it) }) return false
+
+        val afterRaw = text.substring(m.range.last + 1, minOf(text.length, m.range.last + 64))
+        val pipeIdx = afterRaw.indexOf('|')
+        val afterSameSegment = (if (pipeIdx >= 0) afterRaw.substring(0, pipeIdx) else afterRaw).lowercase(Locale.ROOT)
+        if (PRICE_IGNORE_AFTER.any { afterSameSegment.contains(it) }) return false
+
+        // Checa apenas o segmento imediatamente seguinte (sem atravessar outros campos como "1,5x | R$1,91/km")
+        if (pipeIdx >= 0) {
+            val restAfterPipe = afterRaw.substring(pipeIdx + 1)
+            val secondPipeIdx = restAfterPipe.indexOf('|')
+            val nextSegment = (if (secondPipeIdx >= 0) restAfterPipe.substring(0, secondPipeIdx) else restAfterPipe)
+                .trim()
+                .lowercase(Locale.ROOT)
+            if (PRICE_IGNORE_NEXT_SEGMENT_PREFIXES.any { nextSegment.startsWith(it) }) return false
+        }
         return true
     }
 
     /**
-     * Extrai a avaliação do usuário/estabelecimento evitando colisão com preços monetários (ex.: `R$ | 4,26`).
+     * Extrai a avaliação do usuário/estabelecimento (`5,00 (17)`, `5,00 · 37 corridas`, `★ 5,00` ou nota isolada),
+     * evitando colisão com preços monetários (ex.: `R$ | 4,26`).
      */
     private fun findRating(text: String): Double? {
-        val mSuffixOrPrefix = RATING_SUFFIX.find(text) ?: RATING_PREFIX.find(text)
-        if (mSuffixOrPrefix != null) return parseNumber(mSuffixOrPrefix.groupValues[1])
+        val mDirect = RATING_SUFFIX.find(text) ?: RATING_TRIPS.find(text) ?: RATING_PREFIX.find(text)
+        if (mDirect != null) return parseNumber(mDirect.groupValues[1])
 
         // Remove valores com prefixo monetário antes de testar nota solta entre delimitadores
         val withoutCurrency = PRICE.replace(text, " ")
