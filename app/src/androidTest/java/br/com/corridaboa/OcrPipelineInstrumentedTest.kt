@@ -100,6 +100,10 @@ class OcrPipelineInstrumentedTest {
             val month = helper.getMonthSummary("2026-12")
             assertEquals(2, month.size)
             assertEquals(320.75, month.sumOf { it.grossTotal }, 0.001)
+
+            val deleted = helper.deleteAllRecords()
+            assertEquals(2, deleted)
+            assertTrue(helper.getMonthSummary("2026-12").isEmpty())
         } finally {
             helper.close()
             appContext.deleteDatabase(dbName)

@@ -1,6 +1,8 @@
-# Corcer (v2.0)
+# Corcer (v2.1)
 
 Copiloto **100% offline** para motoristas da **Uber** e da **99** no Android, combinando análise instantânea de rentabilidade por **R$/km** e **R$/hora** em cartão flutuante com **gestão financeira semanal/mensal** e **importação de CSV da Uber**.
+
+> Projeto open-source independente, sem vínculo, afiliação ou endosso da Uber Technologies Inc. ou da 99 Tecnologia Ltda. (DiDi).
 
 ## Como funciona (Arquitetura v2.0)
 
@@ -59,12 +61,19 @@ cp keystore.properties.example keystore.properties
 
 ### Comandos
 ```powershell
-# Testes unitários JVM (51 testes)
+# Testes unitários JVM (53 testes)
 .\gradlew.bat testDebugUnitTest --rerun-tasks
 
 # Build Release assinado
 .\gradlew.bat assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
 ```
+
+## Privacidade, Termos e Licença
+
+- **[LICENSE](LICENSE):** Código aberto distribuído sob a **MIT License**.
+- **[PRIVACY.md](PRIVACY.md):** Política de Privacidade alinhada à LGPD (100% offline, sem `INTERNET`, processamento apenas em RAM e botão **Apagar Todos os Dados** no app).
+- **[TERMS.md](TERMS.md):** Termos de Uso, aviso de independência (Uber/99), uso por maiores de 18 anos e isenção de garantia.
+- **[NOTICE.md](NOTICE.md):** Auditoria das bibliotecas de terceiros (`androidx.core`, `Google ML Kit` offline) e ativos visuais.
 
 ## Privacidade dos testes instrumentados
 

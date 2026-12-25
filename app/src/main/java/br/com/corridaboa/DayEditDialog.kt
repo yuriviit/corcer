@@ -124,6 +124,9 @@ class DayEditDialog(
         for (opt in fuelOptions) {
             val tv = TextView(ctx).apply {
                 text = opt
+                contentDescription = "Tipo de combustível: $opt"
+                isClickable = true
+                isFocusable = true
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -251,6 +254,9 @@ class DayEditDialog(
         }
         val btnCancel = TextView(ctx).apply {
             text = "Cancelar"
+            contentDescription = "Cancelar edição do dia"
+            isClickable = true
+            isFocusable = true
             setTextColor(textMuted)
             textSize = 14f
             gravity = Gravity.CENTER
@@ -267,6 +273,9 @@ class DayEditDialog(
         }
         val btnSave = TextView(ctx).apply {
             text = "💾 Salvar Dia"
+            contentDescription = "Salvar lançamentos do dia"
+            isClickable = true
+            isFocusable = true
             setTextColor(Color.WHITE)
             textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
@@ -320,7 +329,7 @@ class DayEditDialog(
         val et = EditText(ctx).apply {
             setText(if (initVal > 0) fmt(initVal) else "")
             hint = label
-            setHintTextColor(Color.parseColor("#64748B"))
+            setHintTextColor(textMuted)
             setTextColor(Color.WHITE)
             textSize = 15f
             setPadding(dp(12), dp(10), dp(12), dp(10))

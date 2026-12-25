@@ -44,6 +44,7 @@ class MainActivity : Activity() {
         private const val REQUEST_CODE_CSV = 2002
         private const val REQUEST_CODE_MEDIA_PROJECTION = 2003
         private const val REQUEST_CODE_NOTIF = 2004
+        private const val CURRENT_TERMS_VERSION = 1
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -101,6 +102,7 @@ class MainActivity : Activity() {
         }
 
         val logoView = ImageView(this).apply {
+            contentDescription = "Logo do aplicativo Corcer"
             layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)).apply {
                 setMargins(0, 0, dp(14), 0)
             }
@@ -135,6 +137,8 @@ class MainActivity : Activity() {
 
         // Botão Master Iniciar / Parar Copiloto OCR
         toggleMasterBtn = TextView(this).apply {
+            isClickable = true
+            isFocusable = true
             setPadding(dp(16), dp(14), dp(16), dp(14))
             textSize = 16f
             gravity = Gravity.CENTER
@@ -220,6 +224,11 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             isChecked = settings.debug
             setPadding(0, dp(10), 0, dp(4))
+            setOnCheckedChangeListener { _, isChecked ->
+                if (isChecked) {
+                    toast("Aviso: debug.txt grava textos visíveis da tela apenas localmente neste aparelho.")
+                }
+            }
         }
         metasCard.addView(debugSw)
 
@@ -248,6 +257,28 @@ class MainActivity : Activity() {
         })
         diagCard.addView(styledBtn("📤 Compartilhar Log de Depuração") { shareLog() })
         root.addView(diagCard)
+
+        // Card de Privacidade, Termos e Exclusão de Dados (LGPD)
+        val legalCard = createCardLayout()
+        legalCard.addView(TextView(this).apply {
+            text = "Privacidade & Legal"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        legalCard.addView(TextView(this).apply {
+            text = "Corcer v2.1 • Licença MIT • 100% offline, sem permissão INTERNET. Sem vínculo com Uber ou 99."
+            setTextColor(textMuted)
+            textSize = 12f
+            setPadding(0, dp(6), 0, dp(4))
+        })
+        legalCard.addView(styledBtn("📄 Sobre, Termos e Privacidade") {
+            showTermsConsentDialog(requireAccept = false)
+        })
+        legalCard.addView(styledBtn("🗑️ Apagar Todos os Dados") {
+            confirmWipeAllData()
+        })
+        root.addView(legalCard)
 
         val copilotoView = ScrollView(this).apply {
             setBackgroundColor(bgDark)
@@ -302,6 +333,9 @@ class MainActivity : Activity() {
             val (label, _, idx) = navItems[i]
             val btn = TextView(this).apply {
                 text = label
+                contentDescription = "Aba $label"
+                isClickable = true
+                isFocusable = true
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 gravity = Gravity.CENTER
@@ -324,6 +358,10 @@ class MainActivity : Activity() {
         }
 
         setContentView(mainLayout)
+
+        if (settings.termsAcceptedVersion < CURRENT_TERMS_VERSION) {
+            showTermsConsentDialog(requireAccept = true)
+        }
     }
 
     /**
@@ -363,6 +401,11 @@ class MainActivity : Activity() {
                 updateMasterBtn()
                 diag.text = diagText()
             }, 400L)
+            return
+        }
+
+        if (settings.termsAcceptedVersion < CURRENT_TERMS_VERSION) {
+            showTermsConsentDialog(requireAccept = true)
             return
         }
 
@@ -434,6 +477,7 @@ class MainActivity : Activity() {
         } else {
             "▶ INICIAR COPILOTO (OCR OFFLINE)"
         }
+        toggleMasterBtn.contentDescription = toggleMasterBtn.text
         toggleMasterBtn.setTextColor(Color.WHITE)
         toggleMasterBtn.background = GradientDrawable().apply {
             setColor(if (active) greenActive else purplePrimary)
@@ -583,10 +627,99 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Cria um botão estilizado full-width (roxo primário ou cartão secundário) com callback de clique.
+     * Exibe o resumo de Termos de Uso, Política de Privacidade (LGPD), independência Uber/99 e SDKs de terceiros.
+     *
+     * @param requireAccept Quando `true`, exige aceite explícito antes do primeiro uso e impede fechamento externo.
+     */
+    private fun showTermsConsentDialog(requireAccept: Boolean) {
+        val message = "Corcer v2.1 — Open Source (MIT License)\n\n" +
+            "• Independência: sem vínculo, afiliação ou endosso da Uber Technologies Inc. ou da 99 Tecnologia Ltda. (DiDi).\n" +
+            "• Privacidade (LGPD): operação 100% offline, sem permissão INTERNET. A captura de tela é analisada apenas na memória RAM via Google ML Kit embarcado e descartada logo em seguida.\n" +
+            "• Finalidade: R$/km e R$/hora são estimativas auxiliares. Confira sempre os valores na plataforma antes de aceitar uma corrida.\n" +
+            "• Público-alvo: exclusivo para motoristas maiores de 18 anos habilitados.\n" +
+            "• SDKs: AndroidX Core KTX (Apache-2.0) e Google ML Kit Text Recognition 16.0.1 (offline).\n" +
+            "• Exclusão: você pode apagar todos os dados locais a qualquer momento no cartão \"Privacidade & Legal\"."
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (requireAccept) "Termos de Uso e Privacidade" else "Sobre, Termos e Privacidade")
+            .setMessage(message)
+
+        if (requireAccept) {
+            builder.setCancelable(false)
+                .setPositiveButton("Li e concordo") { _, _ ->
+                    settings.termsAcceptedVersion = CURRENT_TERMS_VERSION
+                }
+        } else {
+            builder.setPositiveButton("Fechar", null)
+        }
+        builder.show()
+    }
+
+    /**
+     * Solicita confirmação dupla antes de excluir permanentemente banco financeiro, preferências e log local.
+     */
+    private fun confirmWipeAllData() {
+        AlertDialog.Builder(this)
+            .setTitle("Apagar Todos os Dados?")
+            .setMessage(
+                "Esta ação é irreversível e vai:\n" +
+                    "• Parar o serviço OCR (se estiver ativo);\n" +
+                    "• Apagar todos os lançamentos financeiros (SQLite);\n" +
+                    "• Excluir o arquivo debug.txt (se existir);\n" +
+                    "• Restaurar metas e preferências padrão."
+            )
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Apagar tudo") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("Confirmação final")
+                    .setMessage("Tem certeza de que deseja remover permanentemente todos os seus dados locais?")
+                    .setNegativeButton("Voltar", null)
+                    .setPositiveButton("Confirmar exclusão") { _, _ ->
+                        wipeAllUserData()
+                    }
+                    .show()
+            }
+            .show()
+    }
+
+    /**
+     * Executa a limpeza completa dos dados locais (LGPD): para OCR, limpa SQLite, remove log e zera preferências.
+     */
+    private fun wipeAllUserData() {
+        if (ScreenOcrService.isRunning) {
+            ScreenOcrService.stopService(this)
+        }
+        mainHandler.removeCallbacks(previewHideRunnable)
+        previewOverlay?.hide()
+
+        dbHelper.deleteAllRecords()
+        try {
+            val logFile = File(getExternalFilesDir(null), "debug.txt")
+            if (logFile.exists()) logFile.delete()
+        } catch (_: Exception) {
+        }
+        settings.clearAll()
+
+        goodEt.setText(fmt(settings.goodMin))
+        mediumEt.setText(fmt(settings.mediumMin))
+        topEt.setText(settings.topOffsetDp.toString())
+        debugSw.isChecked = settings.debug
+        diag.text = diagText()
+        financeView.refresh()
+        reportsView.refresh()
+        updateStatus()
+        updateMasterBtn()
+        toast("Todos os dados locais foram apagados.")
+    }
+
+    /**
+     * Cria um botão estilizado full-width (roxo primário ou cartão secundário) com callback de clique e suporte a foco/acessibilidade.
      */
     private fun styledBtn(label: String, isPrimary: Boolean = false, onClick: () -> Unit) = TextView(this).apply {
         text = label
+        contentDescription = label
+        isClickable = true
+        isFocusable = true
         textSize = 14f
         setTextColor(Color.WHITE)
         setTypeface(typeface, Typeface.BOLD)

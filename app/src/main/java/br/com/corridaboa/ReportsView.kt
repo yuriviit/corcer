@@ -85,6 +85,9 @@ class ReportsView(
 
         val tabWeek = TextView(ctx).apply {
             text = "Semanal"
+            contentDescription = "Relatório semanal"
+            isClickable = true
+            isFocusable = true
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -106,6 +109,9 @@ class ReportsView(
 
         val tabMonth = TextView(ctx).apply {
             text = "Mensal"
+            contentDescription = "Relatório mensal"
+            isClickable = true
+            isFocusable = true
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -292,7 +298,7 @@ class ReportsView(
             if (subtitle.isNotEmpty()) {
                 addView(TextView(ctx).apply {
                     text = subtitle
-                    setTextColor(Color.parseColor("#64748B"))
+                    setTextColor(textMuted)
                     textSize = 11f
                     setPadding(0, dp(2), 0, 0)
                 })

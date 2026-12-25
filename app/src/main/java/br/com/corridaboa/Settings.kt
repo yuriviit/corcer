@@ -43,6 +43,18 @@ class Settings(ctx: Context) {
         get() = p.getString("last_ocr_preview", null) ?: "(nenhuma leitura ainda)"
         set(v) = p.edit().putString("last_ocr_preview", v).apply()
 
+    /** Versão dos Termos de Uso e Política de Privacidade aceita pelo usuário (`0` = ainda não aceita). */
+    var termsAcceptedVersion: Int
+        get() = p.getInt("terms_accepted_version", 0)
+        set(v) = p.edit().putInt("terms_accepted_version", v).apply()
+
+    /**
+     * Apaga de forma síncrona todas as preferências locais salvas em `SharedPreferences`.
+     */
+    fun clearAll() {
+        p.edit().clear().commit()
+    }
+
     /**
      * Agrupa as metas atuais em um objeto imutável [Thresholds] para avaliação de ofertas.
      */

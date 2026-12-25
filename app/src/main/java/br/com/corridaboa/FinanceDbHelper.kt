@@ -137,4 +137,11 @@ class FinanceDbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         }
         return list
     }
+
+    /**
+     * Remove permanentemente todos os registros financeiros armazenados no banco SQLite local.
+     *
+     * @return Quantidade de registros diários excluídos.
+     */
+    fun deleteAllRecords(): Int = writableDatabase.delete(TABLE_DAILY, null, null)
 }

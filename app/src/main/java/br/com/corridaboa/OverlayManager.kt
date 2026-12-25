@@ -205,6 +205,8 @@ class OverlayManager(private val ctx: Context) {
         card.addView(row)
 
         return FrameLayout(ctx).apply {
+            contentDescription = "Corrida ${label(ev.verdict)}, ${o.category ?: "Corrida"}, " +
+                "R$ ${fmt(ev.perKm, 2)} por km, valor total R$ ${fmt(o.price, 2)}"
             setPadding(dp(12), 0, dp(12), 0)
             addView(card)
         }

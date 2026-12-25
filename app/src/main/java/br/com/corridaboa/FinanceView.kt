@@ -99,6 +99,9 @@ class FinanceView(
 
         val btnPrev = TextView(ctx).apply {
             text = "⟨"
+            contentDescription = "Semana anterior"
+            isClickable = true
+            isFocusable = true
             setTextColor(purpleLight)
             textSize = 24f
             setTypeface(typeface, Typeface.BOLD)
@@ -147,7 +150,7 @@ class FinanceView(
 
         val dateInterval = TextView(ctx).apply {
             text = "${DateUtils.formatDisplayDate(weekDates.first())} - ${DateUtils.formatDisplayDate(weekDates.last())}"
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(textMuted)
             textSize = 11f
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(2), 0, 0)
@@ -159,6 +162,9 @@ class FinanceView(
 
         val btnNext = TextView(ctx).apply {
             text = "⟩"
+            contentDescription = "Próxima semana"
+            isClickable = true
+            isFocusable = true
             setTextColor(purpleLight)
             textSize = 24f
             setTypeface(typeface, Typeface.BOLD)
@@ -223,6 +229,9 @@ class FinanceView(
         if (onImportCsvClick != null) {
             val importBtn = TextView(ctx).apply {
                 text = "📥 Importar Resumo Uber (.csv)"
+                contentDescription = "Importar resumo de ganhos da Uber em formato CSV"
+                isClickable = true
+                isFocusable = true
                 setTextColor(Color.WHITE)
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
@@ -269,6 +278,7 @@ class FinanceView(
                 cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), if (isToday) purplePrimary else cardStroke)
             }
+            contentDescription = "Editar lançamentos de ${DateUtils.dayOfWeekName(record.date)}, ${DateUtils.formatDisplayDate(record.date)}"
             isClickable = true
             isFocusable = true
             setOnClickListener {
